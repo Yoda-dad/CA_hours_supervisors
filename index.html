@@ -1,0 +1,1112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CA Staff · Timesheet Training</title>
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --blue:#1a6fb5;--blue-dark:#145a94;--blue-light:#e8f1fb;
+    --green:#1a7a3f;--green-bg:#e6f4ec;
+    --red:#c0392b;--red-bg:#fdecea;
+    --gray:#f5f6f7;--border:#dde1e7;--text:#1a1a2e;--muted:#6b7280;
+    --white:#ffffff;
+  }
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#e8eaed;min-height:100vh;color:var(--text);font-size:14px}
+  #progress-bar{background:var(--blue);color:#fff;padding:10px 20px;display:flex;align-items:center;gap:12px;font-size:13px;flex-wrap:wrap}
+  #progress-bar span{font-weight:600}
+  .step-dots{display:flex;gap:6px;margin-left:auto}
+  .dot{width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,.35);transition:.2s}
+  .dot.done{background:#fff}
+  .dot.active{background:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.6)}
+  .shell{max-width:1100px;margin:0 auto;padding:16px}
+  .browser{background:var(--white);border-radius:8px;overflow:hidden;box-shadow:0 2px 12px rgba(0,0,0,.12)}
+  .topbar{background:#bfc3ca;padding:10px 16px;display:flex;align-items:center;justify-content:space-between}
+  .topbar-left{display:flex;align-items:center;gap:10px;color:#555}
+  .topbar-left svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2}
+  .topbar-right{display:flex;align-items:center;gap:6px;font-size:13px;color:#444}
+  .tab-bar{border-bottom:1px solid var(--border);padding:0 20px;display:flex;gap:0}
+  .tab{padding:10px 16px;font-size:13px;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
+  .tab.active{color:var(--blue);border-bottom-color:var(--blue);font-weight:500}
+  .tab.clickable:hover{color:var(--blue)}
+  .page{padding:20px;display:none}
+  .page.active{display:block}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{text-align:left;padding:8px 12px;color:var(--muted);font-weight:500;border-bottom:1px solid var(--border)}
+  td{padding:9px 12px;border-bottom:1px solid #f0f2f5}
+  tr:last-child td{border-bottom:none}
+  .btn{display:inline-flex;align-items:center;gap:5px;padding:6px 14px;border-radius:4px;font-size:12px;font-weight:500;cursor:pointer;border:none;transition:.15s}
+  .btn-primary{background:var(--blue);color:#fff}.btn-primary:hover{background:var(--blue-dark)}
+  .btn-secondary{background:var(--blue);color:#fff}.btn-secondary:hover{background:var(--blue-dark)}
+  .btn-outline{background:#fff;color:var(--text);border:1px solid var(--border)}.btn-outline:hover{background:var(--gray)}
+  .backdrop{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:100}
+  .modal{background:#fff;border-radius:6px;width:420px;max-width:95vw;padding:24px;position:relative}
+  .modal-title{font-weight:600;font-size:15px;text-align:center;margin-bottom:18px;color:var(--text)}
+  .field{margin-bottom:14px}
+  .field label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
+  .field input{width:100%;padding:7px 10px;border:1px solid var(--border);border-radius:4px;font-size:13px;outline:none;transition:.15s}
+  .field input:focus{border-color:var(--blue);box-shadow:0 0 0 2px rgba(26,111,181,.15)}
+  .checkbox-row{display:flex;align-items:flex-start;gap:8px;margin-bottom:14px;font-size:12px;color:#444;line-height:1.5}
+  .checkbox-row input{margin-top:2px;flex-shrink:0;accent-color:var(--blue)}
+  .modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:20px}
+  .toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);border-radius:5px;padding:9px 16px 9px 12px;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:500;min-width:260px;z-index:500;box-shadow:0 2px 8px rgba(0,0,0,.18);opacity:0;transition:opacity .2s}
+  .toast.show{opacity:1}
+  .toast.success{background:var(--green-bg);color:var(--green);border:1px solid #b7dfc8}
+  .toast.error{background:var(--red-bg);color:var(--red);border:1px solid #f5c6c2}
+  .toast-close{margin-left:auto;cursor:pointer;opacity:.6;font-size:16px}
+  .section-header{margin-bottom:16px}
+  .section-header h2{font-size:15px;font-weight:600;margin-bottom:2px}
+  .section-header p{font-size:12px;color:var(--muted)}
+  .back-link{color:var(--blue);font-size:13px;cursor:pointer;float:right;font-weight:500}
+  .back-link:hover{text-decoration:underline}
+  .next-job-card{border:1px solid var(--border);border-radius:6px;padding:14px 16px;margin-bottom:20px;position:relative}
+  .next-job-card .badge{position:absolute;top:14px;right:14px;font-size:12px;color:var(--blue);font-weight:500}
+  .next-job-card h3{font-size:13px;font-weight:600;margin-bottom:6px}
+  .next-job-card p{font-size:12px;color:var(--muted);margin-bottom:2px}
+  .action-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:24px}
+  .action-card{background:var(--blue);color:#fff;border-radius:6px;padding:14px 12px 36px;font-size:13px;font-weight:600;cursor:pointer;transition:.15s}
+  .action-card:hover{background:var(--blue-dark)}
+  .job-history-title{font-size:14px;font-weight:600;margin-bottom:12px}
+  .tutorial-box{background:var(--blue);color:#fff;border-radius:6px;padding:14px 16px;margin-bottom:16px;font-size:13px;line-height:1.6}
+  .tutorial-box strong{display:block;font-size:14px;margin-bottom:4px}
+  .tutorial-box .arrow{display:inline-block;margin-top:8px;background:rgba(255,255,255,.2);border-radius:4px;padding:4px 12px;font-weight:600;cursor:pointer;font-size:12px}
+  .tutorial-box .arrow:hover{background:rgba(255,255,255,.3)}
+  .highlight{outline:3px solid var(--blue);outline-offset:2px;border-radius:4px;animation:pulse 1.5s infinite}
+  @keyframes pulse{0%,100%{outline-color:var(--blue)}50%{outline-color:#5aabf5}}
+  .profile-menu{position:relative;display:flex;align-items:center;gap:8px;cursor:pointer;padding:4px 8px;border-radius:6px;transition:.15s}
+  .profile-menu:hover{background:rgba(255,255,255,.25)}
+  .profile-icon{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.25)}
+  .dropdown-menu{position:absolute;top:42px;right:0;background:#fff;border:1px solid var(--border);border-radius:6px;min-width:220px;box-shadow:0 4px 14px rgba(0,0,0,.15);display:none;z-index:300;overflow:hidden}
+  .dropdown-menu.show{display:block}
+  .dropdown-item{padding:14px 18px;font-size:14px;color:var(--text);border-bottom:1px solid #eef1f4;cursor:pointer;background:#fff;transition:.15s}
+  .dropdown-item:last-child{border-bottom:none}
+  .dropdown-item:hover{background:var(--gray)}
+  .success-banner{border:1px solid var(--border);border-radius:4px;padding:18px;text-align:center;margin-bottom:16px}
+  .success-banner p{color:var(--green);font-weight:700;font-size:15px}
+  .sup-link{color:var(--blue);cursor:pointer;font-weight:500}
+  .sup-link:hover{text-decoration:underline}
+  .status-badge{display:inline-block;padding:3px 8px;background:#fff3cd;color:#856404;border:1px solid #ffc107;border-radius:3px;font-size:11px;font-weight:500}
+  /* JOB SHEET */
+  .js-banner{text-align:center;padding:10px 14px;font-size:12.5px;border-bottom:1px solid var(--border);margin:-20px -20px 20px;background:#fafbfc}
+  .js-header{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border:1px solid var(--border);border-radius:6px;margin-bottom:16px}
+  .js-header-left{display:flex;align-items:center;gap:12px}
+  .js-icon{background:#e74c3c;border-radius:5px;padding:8px 9px;color:#fff;font-size:14px;line-height:1}
+  .js-header-label{font-size:11px;color:var(--muted)}
+  .js-header-id{font-size:17px;font-weight:700;color:var(--text)}
+  .js-meta{display:grid;grid-template-columns:repeat(4,1fr);gap:0;border:1px solid var(--border);border-radius:6px;margin-bottom:20px;overflow:hidden}
+  .js-meta-cell{padding:12px 14px;border-right:1px solid #f0f2f5;font-size:12px}
+  .js-meta-cell:last-child{border-right:none}
+  .js-meta-label{color:var(--muted);margin-bottom:3px;font-size:11px}
+  .js-meta-value{font-weight:600;font-size:13px}
+  .js-detail-tabs{border-bottom:1px solid var(--border);margin-bottom:20px;display:flex}
+  .js-detail-tab{padding:10px 16px;font-size:13px;color:var(--muted);cursor:pointer}
+  .js-detail-tab.active{color:var(--blue);border-bottom:2px solid var(--blue);font-weight:700;margin-bottom:-1px}
+  .js-fields{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--border);border-radius:6px;overflow:hidden;margin-bottom:20px}
+  .js-field{padding:13px 16px;border-bottom:1px solid #f0f2f5;font-size:13px;min-height:56px}
+  .js-field:nth-child(even){border-left:1px solid #f0f2f5}
+  .js-field-label{font-size:11px;color:var(--muted);margin-bottom:4px}
+  .js-field-value{font-size:13px;font-weight:500;color:var(--text)}
+  .js-field-editable{display:flex;align-items:flex-start;justify-content:space-between;gap:6px}
+  .pencil-btn{background:none;border:none;cursor:pointer;color:var(--muted);flex-shrink:0;padding:2px;border-radius:3px;line-height:1}
+  .pencil-btn:hover{color:var(--blue)}
+  .js-input{width:100%;padding:6px 8px;border:1px solid var(--blue);border-radius:4px;font-size:13px;outline:none;background:#eef4fc;margin-top:4px}
+  .js-textarea{width:100%;padding:8px 10px;border:1px solid var(--blue);border-radius:4px;font-size:13px;outline:none;resize:vertical;min-height:80px;background:#eef4fc;margin-top:4px;font-family:inherit}
+  .reset-icon{color:var(--muted);cursor:pointer;font-size:14px;flex-shrink:0}
+  .reset-icon:hover{color:var(--blue)}
+  .addl-section{border:1px solid var(--border);border-radius:6px;overflow:hidden;margin-bottom:20px}
+  .addl-section-header{padding:12px 16px;font-size:13px;font-weight:600;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:6px}
+  .addl-notes-field{padding:13px 16px;min-height:60px;font-size:13px}
+  .js-calc-note{font-size:10px;color:var(--muted);margin-top:2px;font-style:italic}
+  .js-edit-actions{display:flex;justify-content:flex-end;gap:10px;padding:16px;border-top:1px solid var(--border);margin:0 -20px -20px}
+  /* RELATED ENTRIES */
+  .related-entries-box{border:1px solid var(--border);border-radius:6px;overflow:hidden}
+  .related-entries-header{display:flex;align-items:center;gap:8px;padding:12px 14px;background:#f8f9fa;border-bottom:1px solid var(--border)}
+  .related-entries-icon{background:#e74c3c;border-radius:4px;padding:5px 7px;color:#fff;font-size:12px}
+  .related-entries-title{font-size:14px;font-weight:600}
+  /* ROW DROPDOWN */
+  .row-dropdown-wrap{position:relative;display:inline-block}
+  .row-dropdown-btn{background:#fff;border:1px solid var(--border);border-radius:4px;padding:4px 8px;cursor:pointer;font-size:12px;color:var(--text)}
+  .row-dropdown-btn:hover{background:var(--gray)}
+  .row-dropdown-menu{position:absolute;right:0;top:100%;background:#fff;border:1px solid var(--border);border-radius:4px;box-shadow:0 2px 8px rgba(0,0,0,.12);z-index:50;min-width:80px;display:none}
+  .row-dropdown-menu.open{display:block}
+  .row-dropdown-item{padding:8px 14px;font-size:13px;cursor:pointer;white-space:nowrap;color:var(--text)}
+  .row-dropdown-item:hover{background:var(--blue);color:#fff}
+  /* JSE LIST */
+  .jse-list-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:8px}
+  .jse-list-title{font-size:15px;font-weight:700}
+  .jse-list-meta{font-size:11px;color:var(--muted);margin-bottom:12px}
+  .jse-toolbar{display:flex;gap:6px}
+  .jse-tool-btn{background:#fff;border:1px solid var(--border);border-radius:4px;padding:5px 9px;cursor:pointer;font-size:13px;color:var(--muted)}
+  /* BROWSER BACK BUTTON */
+  .browser-back-sim{display:inline-flex;align-items:center;gap:8px;background:#e8eaed;border:1px solid #c4c7cc;border-radius:20px;padding:8px 18px;font-size:13px;cursor:pointer;font-weight:600;margin-bottom:16px;transition:.15s;color:var(--text)}
+  .browser-back-sim:hover{background:#d5d7da;border-color:#adb0b5}
+  .browser-back-sim svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2.5}
+  /* JSE EDIT MODAL */
+  .jse-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:200;padding:20px}
+  .jse-modal{background:#fff;border-radius:6px;width:640px;max-width:96vw;padding:24px;position:relative;max-height:90vh;overflow-y:auto}
+  .jse-modal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+  .jse-modal-title{font-weight:700;font-size:16px;text-align:center;flex:1}
+  .jse-close{background:none;border:none;font-size:18px;cursor:pointer;color:var(--muted);width:28px;height:28px;display:flex;align-items:center;justify-content:center;border-radius:4px}
+  .jse-close:hover{background:var(--gray);color:var(--text)}
+  .jse-req-note{text-align:right;font-size:11px;color:var(--red);margin-bottom:14px}
+  .jse-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px}
+  .jse-fg{display:flex;flex-direction:column;gap:4px}
+  .jse-label{font-size:12px;color:var(--muted)}
+  .jse-static{font-size:13px;font-weight:500}
+  .jse-calc{font-size:10px;color:var(--muted);font-style:italic}
+  .jse-input{width:100%;padding:7px 10px;border:1px solid var(--border);border-radius:4px;font-size:13px;outline:none;transition:.15s}
+  .jse-input:focus{border-color:var(--blue);box-shadow:0 0 0 2px rgba(26,111,181,.15)}
+  .jse-select{width:100%;padding:7px 10px;border:1px solid var(--border);border-radius:4px;font-size:13px;outline:none;background:#fff;cursor:pointer}
+  .jse-select:focus{border-color:var(--blue);box-shadow:0 0 0 2px rgba(26,111,181,.15)}
+  .jse-section-title{font-size:14px;font-weight:700;margin-bottom:14px;padding-bottom:8px;border-bottom:2px solid var(--border)}
+  .jse-modal-actions{display:flex;justify-content:center;gap:10px;margin-top:24px;padding-top:16px;border-top:1px solid var(--border)}
+  .jse-status-warn{background:#fff3cd;border:1px solid #ffc107;border-radius:4px;padding:9px 12px;font-size:12px;color:#856404;margin-top:8px;line-height:1.5}
+  /* TRAINING DONE */
+  .training-done-wrap{text-align:center;padding:40px 20px}
+</style>
+</head>
+<body>
+
+<div id="progress-bar">
+  <span>Timesheet Submission Training</span>
+  <span id="progress-text" style="font-weight:400;opacity:.85">Step 1 of 12</span>
+  <div class="step-dots" id="dots"></div>
+</div>
+
+<div class="toast" id="toast">
+  <span id="toast-icon"></span>
+  <div><div id="toast-title" style="font-weight:600;font-size:13px"></div><div id="toast-sub" style="font-size:12px;opacity:.85"></div></div>
+  <span class="toast-close" onclick="hideToast()">✕</span>
+</div>
+
+<!-- TIMESHEET ENTRY MODAL -->
+<div class="backdrop" id="backdrop" style="display:none">
+  <div class="modal">
+    <div class="modal-title" id="modal-title">JSE-0058740</div>
+    <div id="modal-tutorial" class="tutorial-box" style="margin-bottom:14px;display:none"></div>
+    <div class="field"><label>Start Time</label><input type="text" id="f-start" placeholder="e.g. 1000"></div>
+    <div class="field"><label>End Time</label><input type="text" id="f-end" placeholder="e.g. 1300"></div>
+    <div class="field"><label>Drive Time (hrs)</label><input type="text" id="f-drive" placeholder="e.g. 2"></div>
+    <div class="checkbox-row">
+      <input type="checkbox" id="mileage-check">
+      <label for="mileage-check">I certify the mileage input is accurate, applies to travel outside of my home airport only, and that I was the driver (no passenger reimbursement)</label>
+    </div>
+    <div class="field" id="mileage-field" style="display:none"><label>Mileage</label><input type="text" id="f-mileage" placeholder="e.g. 120"></div>
+    <div class="field"><label>Other Expenses <span style="color:var(--blue);cursor:help" title="Parking, tolls, etc.">ⓘ</span></label><input type="text" id="f-expenses" placeholder="e.g. 35"></div>
+    <div class="field"><label>Additional Info</label><input type="text" id="f-info" placeholder="e.g. $25 for parking and $10 for tolls"></div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="handleSave()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- JSE EDIT MODAL (Step 10) -->
+<div class="jse-backdrop" id="jse-backdrop" style="display:none">
+  <div class="jse-modal">
+    <div class="jse-modal-header">
+      <div style="width:28px"></div>
+      <div class="jse-modal-title" id="jse-modal-title">Edit JSE-0080211</div>
+      <button class="jse-close" onclick="closeJseEdit()">✕</button>
+    </div>
+
+    <div class="tutorial-box" style="margin-bottom:12px">
+      <strong>Step 10: Update the timesheet status</strong>
+      Review the staff member's timesheet. Change the <strong>Status</strong> field to reflect the correct outcome.
+      <div class="jse-status-warn">
+        ⚠ <strong>Important:</strong> The ONLY valid statuses are <strong>Submitted</strong>, <strong>Cancelled</strong>, or <strong>No Show</strong>.<br>
+        A timesheet will <strong>NOT</strong> be accepted with any other status (Open, Locked, or Approved).
+      </div>
+    </div>
+
+    <div class="jse-req-note">* = Required Information</div>
+
+    <div class="jse-grid">
+      <div class="jse-fg"><div class="jse-label">Entry ID</div><div class="jse-static" id="jse-disp-id">JSE-0080211</div></div>
+      <div class="jse-fg"><div class="jse-label">Job Number</div><div class="jse-static">J-074651</div><div class="jse-calc">This field is calculated upon save</div></div>
+      <div class="jse-fg"><div class="jse-label">Job Sheet ID</div><div class="jse-static">JS-014463</div></div>
+      <div class="jse-fg"><div class="jse-label">Employee Name</div><div class="jse-static" id="jse-disp-name">Employee 1</div><div class="jse-calc">This field is calculated upon save</div></div>
+    </div>
+
+    <div class="jse-grid">
+      <div class="jse-fg"><label class="jse-label">Show Time</label><input class="jse-input" type="text" id="jse-f-showtime" placeholder="e.g. 2345"></div>
+      <div class="jse-fg">
+        <label class="jse-label">Status *</label>
+        <select class="jse-select" id="jse-f-status">
+          <option value="Open">Open</option>
+          <option value="Locked">Locked</option>
+          <option value="Submitted">Submitted</option>
+          <option value="Cancelled">Cancelled</option>
+          <option value="No Show">No Show</option>
+          <option value="Approved">Approved</option>
+        </select>
+      </div>
+      <div class="jse-fg"><label class="jse-label">Departure Time</label><input class="jse-input" type="text" id="jse-f-deptime" placeholder=""></div>
+      <div class="jse-fg"><label class="jse-label">Miscellaneous Fee</label><input class="jse-input" type="text" id="jse-f-miscfee" placeholder=""></div>
+      <div class="jse-fg"><label class="jse-label">Drivetime</label><input class="jse-input" type="text" id="jse-f-drivetime" placeholder="e.g. 3.00"></div>
+      <div class="jse-fg"><label class="jse-label">Pay Description</label><input class="jse-input" type="text" id="jse-f-paydesc" placeholder=""></div>
+    </div>
+
+    <div class="jse-section-title">CA Hour</div>
+    <div class="jse-grid">
+      <div class="jse-fg"><label class="jse-label">Start Time</label><input class="jse-input" type="text" id="jse-f-starttime" placeholder="e.g. 2345"></div>
+      <div class="jse-fg"><label class="jse-label">End Time</label><input class="jse-input" type="text" id="jse-f-endtime" placeholder="e.g. 0300"></div>
+      <div class="jse-fg"><div class="jse-label">Total Hours Worked</div><div class="jse-static" id="jse-disp-hours">3</div><div class="jse-calc">This field is calculated upon save</div></div>
+      <div class="jse-fg"><div class="jse-label">Total Unpaid Break Duration</div><div class="jse-static">0.00</div><div class="jse-calc">This field is calculated upon save</div></div>
+      <div class="jse-fg">
+        <label class="jse-label">Mileage Accuracy Certified?</label>
+        <div style="margin-top:6px"><input type="checkbox" id="jse-f-mileagecert" style="accent-color:var(--blue);width:16px;height:16px;cursor:pointer"></div>
+      </div>
+      <div class="jse-fg"><label class="jse-label">Mileage</label><input class="jse-input" type="text" id="jse-f-mileage" placeholder="e.g. 120.00"></div>
+      <div class="jse-fg"><label class="jse-label">Other Expenses</label><input class="jse-input" type="text" id="jse-f-expenses" placeholder="e.g. $20.00"></div>
+      <div class="jse-fg"><label class="jse-label">Additional Info</label><input class="jse-input" type="text" id="jse-f-addinfo" placeholder="e.g. parking"></div>
+    </div>
+
+    <div class="jse-modal-actions">
+      <button class="btn btn-outline" onclick="closeJseEdit()">Cancel</button>
+      <button class="btn btn-outline" onclick="handleJseSaveNew()">Save &amp; New</button>
+      <button class="btn btn-primary" onclick="handleJseSave()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN SHELL -->
+<div class="shell"><div class="browser">
+
+  <div class="topbar">
+    <div class="topbar-left">
+      <svg viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+    </div>
+    <div class="topbar-right">
+      <div class="profile-menu" onclick="toggleDropdown(event)">
+        <div class="profile-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+        </div>
+        <span>1 Test Supervisor</span>
+        <div class="dropdown-menu" id="profile-dropdown">
+          <div class="dropdown-item">My Details</div>
+          <div class="dropdown-item">My Info</div>
+          <div class="dropdown-item">My Preferences</div>
+          <div class="dropdown-item">My Text-Messages History</div>
+          <div class="dropdown-item" onclick="goToTimesheetsFromMenu(event)">Time Sheets</div>
+          <div class="dropdown-item">Log Out</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCREEN 1: DASHBOARD -->
+  <div id="screen-dashboard" class="page active">
+    <div class="tutorial-box">
+      <strong>Step 1: Find your timesheet</strong>
+      After you've logged into the partner portal as usual, Click the person icon at the top right of the partner portal next to your name. From the drop down menu, select Timesheets. This will take you to the job list view.
+    </div>
+    <div class="next-job-card">
+      <span class="badge">in 0 day(s)</span>
+      <h3>Private Aviation Security Screener at SIGNATURE</h3>
+      <p>May 19, 2026 1000 PST</p><p>Los Angeles Dodgers</p><p>J-070931</p>
+    </div>
+    <div class="action-grid">
+      <div class="action-card"><center>Apply for New Job</center><br></div>
+      <div class="action-card"><center>All Upcoming Jobs</center><br></div>
+      <div class="action-card"><center>My Supervised Jobs</center><br></div>
+    </div>
+    <div class="job-history-title">Complete Job History</div>
+    <div class="tab-bar" style="margin:0 -20px;padding:0 20px">
+      <div class="tab active">Selected</div><div class="tab">Applied</div><div class="tab">Not Selected</div><div class="tab">Historical Jobs View</div><div class="tab">Ignored</div>
+    </div>
+    <div style="padding:16px 0">
+      <table><thead><tr><th>Job Date</th><th>Start Time</th><th>Client</th><th>Departure</th><th>Location</th></tr></thead>
+      <tbody><tr><td colspan="5" style="text-align:center;color:var(--muted);padding:20px">No items to display.</td></tr></tbody></table>
+    </div>
+  </div>
+
+  <!-- SCREEN 2: TIMESHEETS LIST -->
+  <div id="screen-timesheets" class="page">
+    <div class="tab-bar" style="margin:-20px -20px 20px">
+      <div class="tab active">Timesheets</div>
+      <div class="tab">Submitted</div>
+      <div class="tab clickable" onclick="clickSupervisedTab()">On Job Supervised Timesheets</div>
+    </div>
+    <div id="ts-tutorial" class="tutorial-box">
+      <strong>Step 2: Open your job</strong>
+      You can see your assigned job (J-070931) in the Jobs List. Click <strong>View</strong> to open the Job Sheet Entries where you'll complete your timesheet.
+    </div>
+    <div class="section-header"><h2>Jobs List</h2></div>
+    <table>
+      <thead><tr><th>Job ID</th><th>Job Date</th><th>Departure</th><th>Airline</th><th>Client</th><th>Action</th></tr></thead>
+      <tbody>
+        <tr><td>J-070931</td><td>2026-05-19</td><td>LAX</td><td>Delta</td><td>Los Angeles Dodgers</td>
+        <td><button class="btn btn-primary" onclick="goToEntries()">View</button></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- SCREEN 3: JOB SHEET ENTRIES -->
+  <div id="screen-entries" class="page">
+    <div class="tab-bar" style="margin:-20px -20px 20px">
+      <div class="tab active">Timesheets</div>
+      <div class="tab">Submitted</div>
+      <div class="tab clickable" onclick="clickSupervisedTab()">On Job Supervised Timesheets</div>
+    </div>
+    <div id="entry-tutorial" class="tutorial-box"></div>
+    <div class="section-header">
+      <span class="back-link" onclick="goBack()">Back</span>
+      <p style="font-size:12px;color:var(--muted);margin-bottom:2px">Job Sheet Entries</p>
+      <h2>Job: J-070931</h2>
+    </div>
+    <table>
+      <thead><tr><th>Job Sheet Entry Id</th><th>Employee Name</th><th>Start Time</th><th>End Time</th><th>Drive Time</th><th>Mileage</th><th>Other Expenses</th><th>Actions</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>JSE-0058740</td><td>1 Test Supervisor</td>
+          <td id="col-start">—</td><td id="col-end">—</td><td id="col-drive">—</td><td id="col-mileage">—</td><td id="col-expenses">—</td>
+          <td><div style="display:flex;gap:6px">
+            <button class="btn btn-secondary" id="edit-btn" onclick="openEdit()">Edit</button>
+            <button class="btn btn-secondary" onclick="addBreakDemo()">Add Break</button>
+            <button class="btn btn-secondary" id="submit-btn" onclick="handleSubmit()">Submit</button>
+          </div></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- SCREEN 5: SUBMISSION SUCCESS -->
+  <div id="screen-done" class="page">
+    <div class="tab-bar" style="margin:-20px -20px 20px">
+      <div class="tab active">Timesheets</div>
+      <div class="tab">Submitted</div>
+      <div class="tab clickable" onclick="clickSupervisedTab()">On Job Supervised Timesheets</div>
+    </div>
+    <div class="tutorial-box">
+      <strong>Step 5: Navigate to On Job Supervised Timesheets</strong>
+      Your Job Sheet Entry has been submitted successfully! As a supervisor, your next step is to review and approve your team's timesheets. Click the <strong>On Job Supervised Timesheets</strong> tab above to continue.
+    </div>
+    <div class="section-header">
+      <span class="back-link" onclick="goBack()">Back</span>
+      <p style="font-size:12px;color:var(--muted);margin-bottom:2px">Job Sheet Entries</p>
+      <h2>Job: J-070931</h2>
+    </div>
+    <table>
+      <thead><tr><th>Job Sheet Entry Id</th><th>Employee Name</th><th>Start Time</th><th>End Time</th><th>Drive Time</th><th>Mileage</th><th>Other Expenses</th><th>Actions</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>JSE-0058740</td><td>1 Test Supervisor</td>
+          <td id="sum-start-col"></td><td id="sum-end-col"></td><td id="sum-drive-col"></td><td id="sum-mileage-col"></td><td id="sum-expenses-col"></td>
+          <td><div style="display:flex;gap:6px">
+            <button class="btn btn-secondary" onclick="openEditFromDone()">Edit</button>
+            <button class="btn btn-secondary">Add Break</button>
+          </div></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- SCREEN 6: SUPERVISED LIST -->
+  <div id="screen-supervised" class="page">
+    <div class="tab-bar" style="margin:-20px -20px 20px">
+      <div class="tab clickable" onclick="goToTimesheets()">Timesheets</div>
+      <div class="tab">Submitted</div>
+      <div class="tab active">On Job Supervised Timesheets</div>
+    </div>
+    <div class="tutorial-box">
+      <strong>Step 6: Select the job to review</strong>
+      Here you can see the timesheets pending your supervisor review. Click on <strong>JS-014463</strong> to open the Job Sheet and review the entries before submitting for approval.
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+      <h2 style="font-size:15px;font-weight:700">My Pending Review Timesheets ▾</h2>
+    </div>
+    <p style="font-size:11px;color:var(--muted);margin-bottom:12px">1 item &bull; Sorted by Job Sheet ID &bull; Filtered by All job sheets - Status, IsJobSupervisor &bull; Updated a minute ago</p>
+    <table>
+      <thead><tr><th style="width:36px"></th><th>Job Sheet&nbsp;↑</th><th>Job Num...</th><th>Airline</th><th>Client</th><th>Depart...</th><th>Job Date</th><th>Start Ti...</th><th>Location</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr>
+          <td style="color:var(--muted);font-size:12px"></td>
+          <td><a class="sup-link" onclick="goToJobSheet()">JS-014463</a></td>
+          <td>J-070931</td><td>Delta</td><td>Los Angeles Dodgers</td><td>LAX</td><td>5/19/2026</td><td>1000</td><td>ATLANTIC - LAX</td>
+          <td><span class="status-badge">Pending Supervisor Review</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- SCREEN 7/8/12: JOB SHEET DETAIL -->
+  <div id="screen-jobsheet" class="page">
+    <div class="tab-bar" style="margin:-20px -20px 20px">
+      <div class="tab clickable" onclick="goToTimesheets()">Timesheets</div>
+      <div class="tab">Submitted</div>
+      <div class="tab active">On Job Supervised Timesheets</div>
+    </div>
+
+    <div id="jobsheet-tutorial" class="tutorial-box">
+      <strong>Step 7: Fill in the supervisor fields</strong>
+      Review the job details below. Click <strong>Edit</strong> to fill in the Flight Number and Percentage Screened, and add your Supervisor Notes. Then click <strong>Save</strong> to record your entries before proceeding.
+    </div>
+
+    <div class="js-banner">
+      <em style="color:var(--blue);font-weight:600">Submit for Approval</em>
+      <span style="color:var(--text)"> action is only applicable for Job Sheets in </span>
+      <em style="color:var(--blue);font-weight:600">Pending Supervisor Review</em>
+      <span style="color:var(--text)"> status!!!</span>
+    </div>
+
+    <div class="js-header">
+      <div class="js-header-left">
+        <div class="js-icon">&#9999;</div>
+        <div><div class="js-header-label">Job Sheet</div><div class="js-header-id">JS-014463</div></div>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-outline" id="js-submit-btn" onclick="handleSubmitForApproval()">Submit For Approval</button>
+        <button class="btn btn-outline" id="js-edit-btn" onclick="openJobSheetEdit()">Edit</button>
+      </div>
+    </div>
+
+    <div class="js-meta">
+      <div class="js-meta-cell"><div class="js-meta-label">Job Number</div><div class="js-meta-value">J-074651</div></div>
+      <div class="js-meta-cell"><div class="js-meta-label">Job Date</div><div class="js-meta-value">6/16/2026</div></div>
+      <div class="js-meta-cell"><div class="js-meta-label">Status</div><div class="js-meta-value">Pending Supervisor Review</div></div>
+      <div class="js-meta-cell"><div class="js-meta-label">Open Entries Count</div><div class="js-meta-value">3</div></div>
+    </div>
+
+    <div class="js-detail-tabs">
+      <div class="js-detail-tab active" id="js-det-tab" onclick="clickDetailsTab()">DETAILS</div>
+      <div class="js-detail-tab" id="js-rel-tab" onclick="clickRelatedTab()">RELATED</div>
+    </div>
+
+    <!-- DETAILS VIEW -->
+    <div id="js-view-mode">
+      <div class="js-fields">
+        <div class="js-field"><div class="js-field-label">Job Number</div><div class="js-field-value">J-070931</div></div>
+        <div class="js-field"><div class="js-field-label">Job Identifier</div><div class="js-field-value">LAX-20260616-2345</div></div>
+        <div class="js-field"><div class="js-field-label">Airline</div><div class="js-field-value">Delta</div></div>
+        <div class="js-field"><div class="js-field-label">Job Date</div><div class="js-field-value">5/19/2026</div></div>
+        <div class="js-field"><div class="js-field-label">Client</div><div class="js-field-value">Los Angeles Dodgers</div></div>
+        <div class="js-field"><div class="js-field-label">Departure</div><div class="js-field-value">LAX</div></div>
+        <div class="js-field"><div class="js-field-label">Location</div><div class="js-field-value">ATLANTIC - LAX</div></div>
+        <div class="js-field">
+          <div class="js-field-label">Flight Number and Percentage Screened</div>
+          <div class="js-field-editable">
+            <div class="js-field-value" id="view-flightnumber" style="color:var(--muted);font-style:italic">—</div>
+            <button class="pencil-btn" onclick="openJobSheetEdit()" title="Edit">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="js-field" style="border-bottom:none"></div>
+        <div class="js-field" style="border-bottom:none"><div class="js-field-label">Status</div><div class="js-field-value">Pending Supervisor Review</div></div>
+      </div>
+      <div class="addl-section">
+        <div class="addl-section-header"><span>&#9660;</span> Additional Information</div>
+        <div class="addl-notes-field">
+          <div class="js-field-label">Supervisor Notes</div>
+          <div class="js-field-editable">
+            <div class="js-field-value" id="view-supervisornotes" style="color:var(--muted);font-style:italic">—</div>
+            <button class="pencil-btn" onclick="openJobSheetEdit()" title="Edit">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DETAILS EDIT MODE -->
+    <div id="js-edit-mode" style="display:none">
+      <p style="font-size:11px;text-align:right;color:var(--red);margin-bottom:12px">* = Required Information</p>
+      <div class="js-fields">
+        <div class="js-field"><div class="js-field-label">Job Number</div><div class="js-field-value">J-074651</div><div class="js-calc-note">This field is calculated upon save</div></div>
+        <div class="js-field"><div class="js-field-label">Job Identifier</div><div class="js-field-value">SJC-20260616-2345</div><div class="js-calc-note">This field is calculated upon save</div></div>
+        <div class="js-field"><div class="js-field-label">Airline</div><div class="js-field-value">Breeze</div><div class="js-calc-note">This field is calculated upon save</div></div>
+        <div class="js-field"><div class="js-field-label">Job Date</div><div class="js-field-value">6/16/2026</div><div class="js-calc-note">This field is calculated upon save</div></div>
+        <div class="js-field"><div class="js-field-label">Client</div><div class="js-field-value">FIFA</div><div class="js-calc-note">This field is calculated upon save</div></div>
+        <div class="js-field"><div class="js-field-label">Departure</div><div class="js-field-value">SJC</div><div class="js-calc-note">This field is calculated upon save</div></div>
+        <div class="js-field"><div class="js-field-label">Location</div><div class="js-field-value">ATLANTIC - SJC</div><div class="js-calc-note">This field is calculated upon save</div></div>
+        <div class="js-field" style="background:#eef4fc">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div class="js-field-label">Flight Number and Percentage Screened</div>
+            <span class="reset-icon" onclick="document.getElementById('f-flightnumber').value=''" title="Reset">&#8635;</span>
+          </div>
+          <input class="js-input" type="text" id="f-flightnumber" placeholder="e.g. D 4122 / 100%">
+        </div>
+        <div class="js-field" style="border-bottom:none"></div>
+        <div class="js-field" style="border-bottom:none"><div class="js-field-label">Status</div><div class="js-field-value">Pending Supervisor Review</div></div>
+      </div>
+      <div class="addl-section">
+        <div class="addl-section-header"><span>&#9660;</span> Additional Information</div>
+        <div style="padding:13px 16px;background:#eef4fc">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div class="js-field-label">Supervisor Notes</div>
+            <span class="reset-icon" onclick="document.getElementById('f-supervisornotes').value=''" title="Reset">&#8635;</span>
+          </div>
+          <textarea class="js-textarea" id="f-supervisornotes" placeholder="e.g. 120 PAX, 0 Add ons, 0 No Shows, 1 Pat Down, Planeside, SJC - RDU"></textarea>
+        </div>
+      </div>
+      <div class="js-edit-actions">
+        <button class="btn btn-outline" onclick="cancelJobSheetEdit()">Cancel</button>
+        <button class="btn btn-primary" onclick="handleJobSheetSave()">Save</button>
+      </div>
+    </div>
+
+    <!-- RELATED VIEW (Steps 8 & 12) -->
+    <div id="js-related-view" style="display:none">
+      <div class="related-entries-box">
+        <div class="related-entries-header">
+          <div class="related-entries-icon">&#9999;</div>
+          <div class="related-entries-title">Job Sheet Entries (3)</div>
+        </div>
+        <table style="margin:0">
+          <thead><tr><th>Entry ID</th><th>Employee Name</th><th>Departure Time</th><th>Drivetime</th><th></th></tr></thead>
+          <tbody id="related-tbody"></tbody>
+        </table>
+        <div style="text-align:right;padding:10px 14px;border-top:1px solid #f0f2f5">
+          <a id="related-viewall" style="color:var(--blue);cursor:pointer;font-size:13px;font-weight:500" onclick="goToJseList()">View All</a>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- end screen-jobsheet -->
+
+  <!-- SCREEN 9/11: JSE FULL LIST -->
+  <div id="screen-jse-list" class="page">
+
+    <!-- Back button (shown at step 11) -->
+    <div id="jse-browser-back" style="display:none;margin-bottom:4px">
+      <button class="browser-back-sim" onclick="goBackToJobSheet()">
+        <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+        Browser's Back Button
+      </button>
+    </div>
+
+    <div id="jse-step9-tutorial" class="tutorial-box">
+      <strong>Step 9: Review each staff timesheet entry</strong>
+      Here you can see all staff timesheets for this job. Click the <strong>dropdown arrow (&#9660;)</strong> on any row, then click <strong>Edit</strong> to open and update that staff member's timesheet entry.
+    </div>
+
+    <div id="jse-step11-tutorial" class="tutorial-box" style="display:none">
+      <strong>Step 11: Return to the Job Sheet</strong>
+      The timesheet entry has been saved. Click the <strong>Browser's Back Button</strong> above to return to the Job Sheet where you will submit it for final approval.
+    </div>
+
+    <div class="jse-list-header">
+      <div>
+        <div class="jse-list-title">Job Sheet Entries</div>
+        <div class="jse-list-meta">3 items &bull; Updated 4 minutes ago</div>
+      </div>
+      <div class="jse-toolbar">
+        <button class="jse-tool-btn" title="Settings">&#9881;</button>
+        <button class="jse-tool-btn" title="Refresh">&#8635;</button>
+        <button class="jse-tool-btn" title="Filter">&#9660;</button>
+      </div>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th style="width:36px"></th>
+          <th>Entry ID</th><th>Employee Name</th><th>Departure Time</th><th>Drivetime</th><th>Status</th><th>Miscellaneous Fee</th><th>Additional Info</th><th></th>
+        </tr>
+      </thead>
+      <tbody id="jse-list-tbody"></tbody>
+    </table>
+  </div>
+
+  <!-- SCREEN: TRAINING DONE -->
+  <div id="screen-training-done" class="page">
+    <div class="training-done-wrap">
+      <div style="font-size:64px;margin-bottom:16px">&#127881;</div>
+      <h2 style="font-size:22px;margin-bottom:10px">Training Complete!</h2>
+      <p style="color:var(--muted);margin-bottom:24px;font-size:14px">You have successfully completed the full Timesheet Submission Training.</p>
+      <div style="background:var(--gray);border-radius:6px;padding:20px;text-align:left;max-width:500px;margin:0 auto 24px;font-size:13px;line-height:1.9">
+        <p style="font-weight:600;margin-bottom:10px">You've mastered the full timesheet workflow:</p>
+        <p>&#9989; Steps 1–4: Log in and submit your own timesheet</p>
+        <p>&#9989; Step 5: Access the On Job Supervised Timesheets tab</p>
+        <p>&#9989; Steps 6–7: Open the Job Sheet and fill in supervisor details</p>
+        <p>&#9989; Step 8: Review staff entries in the Related tab</p>
+        <p>&#9989; Steps 9–10: Open and edit each staff timesheet entry</p>
+        <p>&#9989; Step 11: Return to the Job Sheet via browser back</p>
+        <p>&#9989; Step 12: Submit the Job Sheet for Approval</p>
+      </div>
+      <div class="tutorial-box" style="text-align:left;max-width:500px;margin:0 auto 20px">
+        <strong>&#127937; Training finished!</strong>
+        You are now ready to handle timesheet submissions in the partner portal as both a screener and a supervisor.
+        <br><span class="arrow" onclick="resetTraining()">&#8617; Start over</span>
+      </div>
+    </div>
+  </div>
+
+</div></div><!-- end browser / shell -->
+
+<script>
+const STEPS = 12;
+let currentStep = 1;
+let savedData = {};
+let editPhase = 0;
+let jsEditMode = false;
+let jsDetailsSaved = false;
+let jsSavedData = {flightNumber:'', supervisorNotes:''};
+let currentJobsheetTab = 'details';
+let currentEditRowIdx = null;
+
+const jseRowsBase = [
+  {id:'JSE-0080211',name:'Employee 1',depTime:'',drivetime:'3.00',status:'Submitted',miscFee:'112',addInfo:'Parking',
+   showTime:'1000',payDesc:'',startTime:'1000',endTime:'1300',mileageCert:true,mileage:'120.00',expenses:'$20.00'},
+  {id:'JSE-0080250',name:'Employee 2',depTime:'',drivetime:'3.00',status:'Submitted',miscFee:'112',addInfo:'Parking',
+   showTime:'1000',payDesc:'',startTime:'1000',endTime:'1300',mileageCert:true,mileage:'120.00',expenses:'$20.00'},
+  {id:'JSE-0080258',name:'Supervisor 1',depTime:'',drivetime:'3.00',status:'Submitted',miscFee:'112',addInfo:'Parking',
+   showTime:'1000',payDesc:'',startTime:'1000',endTime:'1300',mileageCert:false,mileage:'120',expenses:''}
+];
+let jseRowData = JSON.parse(JSON.stringify(jseRowsBase));
+
+function buildDots(){
+  const c=document.getElementById('dots');
+  c.innerHTML='';
+  for(let i=1;i<=STEPS;i++){
+    const d=document.createElement('div');
+    d.className='dot'+(i===currentStep?' active':i<currentStep?' done':'');
+    c.appendChild(d);
+  }
+  document.getElementById('progress-text').textContent='Step '+currentStep+' of '+STEPS;
+}
+buildDots();
+
+function showScreen(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+/* ── SCREENS 1-5 ── */
+function goToTimesheets(){
+  currentStep=2; buildDots();
+  showScreen('screen-timesheets');
+}
+
+function goToEntries(){
+  currentStep=3; buildDots();
+  showScreen('screen-entries');
+  setEntryTutorial('edit');
+}
+
+function goBack(){
+  currentStep=2; buildDots();
+  showScreen('screen-timesheets');
+}
+
+function setEntryTutorial(phase){
+  const box=document.getElementById('entry-tutorial');
+  if(phase==='edit'){
+    box.innerHTML='<strong>Step 3: Enter your hours</strong>Click <strong>Edit</strong> to open the timesheet form and fill in your Start Time, End Time, Drive Time, Mileage, and optional expense details.';
+    box.style.display='block';
+    document.getElementById('edit-btn').classList.add('highlight');
+  } else if(phase==='saved'){
+    box.innerHTML='<strong>Step 4: Review then submit</strong>Your details look correct above. Now click <strong>Submit</strong> to officially submit your timesheet to payroll.';
+    box.style.display='block';
+    document.getElementById('edit-btn').classList.remove('highlight');
+    document.getElementById('submit-btn').classList.add('highlight');
+  }
+}
+
+function openEdit(){
+  editPhase++;
+  clearForm();
+  if(savedData.start){
+    document.getElementById('f-start').value=savedData.start||'';
+    document.getElementById('f-end').value=savedData.end||'';
+    document.getElementById('f-drive').value=savedData.drive||'';
+    document.getElementById('f-mileage').value=savedData.mileage==='—'?'':savedData.mileage||'';
+    document.getElementById('f-expenses').value=savedData.expenses==='—'?'':savedData.expenses||'';
+    document.getElementById('f-info').value=savedData.info==='—'?'':savedData.info||'';
+    if(savedData.mileage&&savedData.mileage!=='—'){
+      document.getElementById('mileage-check').checked=true;
+      document.getElementById('mileage-field').style.display='block';
+    }
+  }
+  document.getElementById('backdrop').style.display='flex';
+  const tut=document.getElementById('modal-tutorial');
+  if(editPhase===1){
+    tut.innerHTML='<strong>Fill in all required fields</strong>Start Time and End Time are required (use 24-hr format, e.g. 1000 for 10:00 AM). Drive Time is also required. Use 0 hours for drive time if working at your home airport or the roundtrip hours you drove working outside of your home airport. If drove to an airport outside of your home airport, you must add your mileage by clicking the mileage certification check box to unlock the Mileage field.';
+    tut.style.display='block';
+  } else {
+    tut.style.display='none';
+  }
+}
+
+function clearForm(){
+  ['f-start','f-end','f-drive','f-mileage','f-expenses','f-info'].forEach(id=>{ document.getElementById(id).value=''; });
+  document.getElementById('mileage-check').checked=false;
+  document.getElementById('mileage-field').style.display='none';
+}
+
+document.getElementById('mileage-check').addEventListener('change',function(){
+  document.getElementById('mileage-field').style.display=this.checked?'block':'none';
+});
+
+function closeModal(){ document.getElementById('backdrop').style.display='none'; }
+
+function handleSave(){
+  const start=document.getElementById('f-start').value.trim();
+  const end=document.getElementById('f-end').value.trim();
+  const drive=document.getElementById('f-drive').value.trim();
+  if(!start||!end||!drive){ showToast('error','Error','One or more fields are missing/blank'); return; }
+  savedData={start,end,drive,
+    mileage:document.getElementById('f-mileage').value.trim()||'—',
+    expenses:document.getElementById('f-expenses').value.trim()||'—',
+    info:document.getElementById('f-info').value.trim()||'—'};
+  document.getElementById('col-start').textContent=start;
+  document.getElementById('col-end').textContent=end;
+  document.getElementById('col-drive').textContent=drive;
+  document.getElementById('col-mileage').textContent=savedData.mileage;
+  document.getElementById('col-expenses').textContent=savedData.expenses;
+  closeModal();
+  currentStep=4; buildDots();
+  showToast('success','Success','Job Sheet Entry updated');
+  setEntryTutorial('saved');
+}
+
+function addBreakDemo(){ showToast('success','Info','Add Break allows you to record an unpaid break period. For this training we\'ll skip it.'); }
+
+function handleSubmit(){
+  if(!savedData.start){ showToast('error','Error','Please fill in and save your timesheet first (click Edit).'); return; }
+  currentStep=5; buildDots();
+  document.getElementById('submit-btn').classList.remove('highlight');
+  document.getElementById('sum-start-col').textContent=savedData.start;
+  document.getElementById('sum-end-col').textContent=savedData.end;
+  document.getElementById('sum-drive-col').textContent=savedData.drive;
+  document.getElementById('sum-mileage-col').textContent=savedData.mileage;
+  document.getElementById('sum-expenses-col').textContent=savedData.expenses;
+  showScreen('screen-done');
+  showToast('success','Submitted!','Timesheet sent to payroll');
+}
+
+function openEditFromDone(){ openEdit(); }
+
+/* ── SUPERVISED TAB ── */
+function clickSupervisedTab(){
+  if(currentStep<5){ showToast('error','Not yet','Please complete the current training step first.'); return; }
+  currentStep=6; buildDots();
+  showScreen('screen-supervised');
+}
+
+/* ── SCREEN 6 → 7 ── */
+function goToJobSheet(){
+  currentStep=7; buildDots();
+  jsEditMode=false; currentJobsheetTab='details';
+  document.getElementById('js-view-mode').style.display='block';
+  document.getElementById('js-edit-mode').style.display='none';
+  document.getElementById('js-related-view').style.display='none';
+  document.getElementById('js-det-tab').classList.add('active');
+  document.getElementById('js-rel-tab').classList.remove('active');
+  document.getElementById('js-rel-tab').classList.remove('highlight');
+  document.getElementById('js-submit-btn').classList.remove('highlight');
+  updateJobSheetView();
+  const tut=document.getElementById('jobsheet-tutorial');
+  tut.innerHTML='<strong>Step 7: Fill in the supervisor fields</strong>Review the job details below. Click <strong>Edit</strong> to fill in the Flight Number and Percentage Screened, and add your Supervisor Notes. Then click <strong>Save</strong> to record your entries before proceeding.';
+  tut.style.display='block';
+  showScreen('screen-jobsheet');
+}
+
+/* ── JOB SHEET DETAILS EDIT ── */
+function openJobSheetEdit(){
+  jsEditMode=true;
+  document.getElementById('f-flightnumber').value=jsSavedData.flightNumber||'';
+  document.getElementById('f-supervisornotes').value=jsSavedData.supervisorNotes||'';
+  document.getElementById('js-view-mode').style.display='none';
+  document.getElementById('js-edit-mode').style.display='block';
+}
+
+function cancelJobSheetEdit(){
+  jsEditMode=false;
+  document.getElementById('js-view-mode').style.display='block';
+  document.getElementById('js-edit-mode').style.display='none';
+}
+
+function handleJobSheetSave(){
+  jsSavedData={
+    flightNumber:document.getElementById('f-flightnumber').value.trim(),
+    supervisorNotes:document.getElementById('f-supervisornotes').value.trim()
+  };
+  jsDetailsSaved=true;
+  jsEditMode=false;
+  document.getElementById('js-view-mode').style.display='block';
+  document.getElementById('js-edit-mode').style.display='none';
+  updateJobSheetView();
+  showToast('success','Saved','Job Sheet details updated');
+  // Guide to next: click Related tab
+  const tut=document.getElementById('jobsheet-tutorial');
+  tut.innerHTML='<strong>Step 7 Complete! &#8594; Now click the RELATED tab</strong>Your supervisor details have been saved. Click the <strong>RELATED</strong> tab above to view the staff timesheets for this job.';
+  document.getElementById('js-rel-tab').classList.add('highlight');
+}
+
+function updateJobSheetView(){
+  const fnEl=document.getElementById('view-flightnumber');
+  const snEl=document.getElementById('view-supervisornotes');
+  if(jsSavedData.flightNumber){
+    fnEl.textContent=jsSavedData.flightNumber; fnEl.style.color='var(--text)'; fnEl.style.fontStyle='normal';
+  } else { fnEl.textContent='—'; fnEl.style.color='var(--muted)'; fnEl.style.fontStyle='italic'; }
+  if(jsSavedData.supervisorNotes){
+    snEl.textContent=jsSavedData.supervisorNotes; snEl.style.color='var(--text)'; snEl.style.fontStyle='normal';
+  } else { snEl.textContent='—'; snEl.style.color='var(--muted)'; snEl.style.fontStyle='italic'; }
+}
+
+/* ── DETAILS / RELATED TABS ── */
+function clickDetailsTab(){
+  currentJobsheetTab='details';
+  document.getElementById('js-det-tab').classList.add('active');
+  document.getElementById('js-rel-tab').classList.remove('active');
+  document.getElementById('js-related-view').style.display='none';
+  document.getElementById('js-view-mode').style.display = jsEditMode?'none':'block';
+  document.getElementById('js-edit-mode').style.display = jsEditMode?'block':'none';
+  document.getElementById('js-submit-btn').classList.remove('highlight');
+}
+
+function clickRelatedTab(){
+  if(!jsDetailsSaved){
+    showToast('error','Not yet','Please click Edit, fill in the supervisor fields, and Save before proceeding.');
+    return;
+  }
+  document.getElementById('js-rel-tab').classList.remove('highlight');
+  currentJobsheetTab='related';
+  document.getElementById('js-det-tab').classList.remove('active');
+  document.getElementById('js-rel-tab').classList.add('active');
+  document.getElementById('js-view-mode').style.display='none';
+  document.getElementById('js-edit-mode').style.display='none';
+  document.getElementById('js-related-view').style.display='block';
+  renderRelatedEntries();
+  if(currentStep===7){ currentStep=8; buildDots(); }
+  // Set tutorial based on step
+  const tut=document.getElementById('jobsheet-tutorial');
+  if(currentStep===8){
+    tut.innerHTML='<strong>Step 8: Review the staff timesheets</strong>The Related tab shows all 3 staff members working this job. Click <strong>View All</strong> to open the full list and review each timesheet entry.';
+    tut.style.display='block';
+    document.getElementById('related-viewall').classList.add('highlight');
+    document.getElementById('js-submit-btn').classList.remove('highlight');
+  } else if(currentStep===12){
+    tut.innerHTML='<strong>Step 12: Submit for Approval</strong>All staff timesheets have been reviewed. Click the <strong>Submit For Approval</strong> button at the top right to finalize and submit this Job Sheet.';
+    tut.style.display='block';
+    document.getElementById('related-viewall').classList.remove('highlight');
+    document.getElementById('js-submit-btn').classList.add('highlight');
+  }
+}
+
+function renderRelatedEntries(){
+  const tbody=document.getElementById('related-tbody');
+  tbody.innerHTML=jseRowData.map((row,idx)=>`
+    <tr>
+      <td><span style="color:var(--blue);cursor:pointer;text-decoration:underline;font-size:13px">${row.id}</span></td>
+      <td style="font-size:13px">${row.name}</td>
+      <td style="font-size:13px">${row.depTime}</td>
+      <td style="font-size:13px">${row.drivetime}</td>
+      <td>
+        <div class="row-dropdown-wrap">
+          <button class="row-dropdown-btn" onclick="toggleRelDropdown(${idx},event)">&#9660;</button>
+          <div class="row-dropdown-menu" id="rel-dropmenu-${idx}">
+            <div class="row-dropdown-item" onclick="openJseEdit(${idx})">Edit</div>
+          </div>
+        </div>
+      </td>
+    </tr>`).join('');
+}
+
+function toggleRelDropdown(idx,e){
+  if(e)e.stopPropagation();
+  document.querySelectorAll('.row-dropdown-menu').forEach(m=>m.classList.remove('open'));
+  const menu=document.getElementById('rel-dropmenu-'+idx);
+  if(menu)menu.classList.toggle('open');
+}
+
+/* ── SCREEN 9: JSE LIST ── */
+function goToJseList(){
+  currentStep=9; buildDots();
+  document.getElementById('related-viewall').classList.remove('highlight');
+  showScreen('screen-jse-list');
+  renderJseList();
+  updateJseListUI();
+}
+
+function renderJseList(){
+  const tbody=document.getElementById('jse-list-tbody');
+  tbody.innerHTML=jseRowData.map((row,idx)=>`
+    <tr>
+      <td style="color:var(--muted);font-size:12px">${idx+1}</td>
+      <td><span style="color:var(--blue);cursor:pointer;text-decoration:underline;font-size:13px">${row.id}</span></td>
+      <td style="font-size:13px">${row.name}</td>
+      <td style="font-size:13px">${row.depTime}</td>
+      <td style="font-size:13px">${row.drivetime}</td>
+      <td style="font-size:13px">${row.status}</td>
+      <td style="font-size:13px">${row.miscFee}</td>
+      <td style="font-size:13px">${row.addInfo}</td>
+      <td>
+        <div class="row-dropdown-wrap">
+          <button class="row-dropdown-btn" onclick="toggleJseDropdown(${idx},event)">&#9660;</button>
+          <div class="row-dropdown-menu" id="jse-dropmenu-${idx}">
+            <div class="row-dropdown-item" onclick="openJseEdit(${idx})">Edit</div>
+          </div>
+        </div>
+      </td>
+    </tr>`).join('');
+}
+
+function toggleJseDropdown(idx,e){
+  if(e)e.stopPropagation();
+  document.querySelectorAll('.row-dropdown-menu').forEach(m=>m.classList.remove('open'));
+  const menu=document.getElementById('jse-dropmenu-'+idx);
+  if(menu)menu.classList.toggle('open');
+}
+
+function updateJseListUI(){
+  const back=document.getElementById('jse-browser-back');
+  const t9=document.getElementById('jse-step9-tutorial');
+  const t11=document.getElementById('jse-step11-tutorial');
+  if(currentStep<=10){ back.style.display='none'; t9.style.display='block'; t11.style.display='none'; }
+  else { back.style.display='block'; t9.style.display='none'; t11.style.display='block'; }
+}
+
+/* ── SCREEN 10: JSE EDIT MODAL ── */
+function openJseEdit(rowIdx){
+  document.querySelectorAll('.row-dropdown-menu').forEach(m=>m.classList.remove('open'));
+  currentEditRowIdx=rowIdx;
+  const row=jseRowData[rowIdx];
+  if(currentStep===9){ currentStep=10; buildDots(); }
+  document.getElementById('jse-modal-title').textContent='Edit '+row.id;
+  document.getElementById('jse-disp-id').textContent=row.id;
+  document.getElementById('jse-disp-name').textContent=row.name;
+  document.getElementById('jse-f-showtime').value=row.showTime;
+  document.getElementById('jse-f-status').value=row.status;
+  document.getElementById('jse-f-deptime').value=row.depTime;
+  document.getElementById('jse-f-miscfee').value=row.miscFee;
+  document.getElementById('jse-f-drivetime').value=row.drivetime;
+  document.getElementById('jse-f-paydesc').value=row.payDesc||'';
+  document.getElementById('jse-f-starttime').value=row.startTime;
+  document.getElementById('jse-f-endtime').value=row.endTime;
+  document.getElementById('jse-f-mileagecert').checked=row.mileageCert;
+  document.getElementById('jse-f-mileage').value=row.mileage;
+  document.getElementById('jse-f-expenses').value=row.expenses;
+  document.getElementById('jse-f-addinfo').value=row.addInfo;
+  document.getElementById('jse-backdrop').style.display='flex';
+}
+
+function closeJseEdit(){
+  document.getElementById('jse-backdrop').style.display='none';
+  if(currentStep===10){ currentStep=11; buildDots(); }
+  showScreen('screen-jse-list');
+  renderJseList();
+  updateJseListUI();
+}
+
+function handleJseSave(){
+  const status=document.getElementById('jse-f-status').value;
+  const valid=['Submitted','Cancelled','No Show'];
+  if(!valid.includes(status)){
+    showToast('error','Invalid Status','Only Submitted, Cancelled, or No Show are accepted. Please update the Status field.');
+    return;
+  }
+  if(currentEditRowIdx!==null){
+    jseRowData[currentEditRowIdx].showTime=document.getElementById('jse-f-showtime').value;
+    jseRowData[currentEditRowIdx].status=status;
+    jseRowData[currentEditRowIdx].depTime=document.getElementById('jse-f-deptime').value;
+    jseRowData[currentEditRowIdx].miscFee=document.getElementById('jse-f-miscfee').value;
+    jseRowData[currentEditRowIdx].drivetime=document.getElementById('jse-f-drivetime').value;
+    jseRowData[currentEditRowIdx].payDesc=document.getElementById('jse-f-paydesc').value;
+    jseRowData[currentEditRowIdx].startTime=document.getElementById('jse-f-starttime').value;
+    jseRowData[currentEditRowIdx].endTime=document.getElementById('jse-f-endtime').value;
+    jseRowData[currentEditRowIdx].mileageCert=document.getElementById('jse-f-mileagecert').checked;
+    jseRowData[currentEditRowIdx].mileage=document.getElementById('jse-f-mileage').value;
+    jseRowData[currentEditRowIdx].expenses=document.getElementById('jse-f-expenses').value;
+    jseRowData[currentEditRowIdx].addInfo=document.getElementById('jse-f-addinfo').value;
+  }
+  document.getElementById('jse-backdrop').style.display='none';
+  showToast('success','Saved','Timesheet entry updated successfully');
+  if(currentStep===10){ currentStep=11; buildDots(); }
+  showScreen('screen-jse-list');
+  renderJseList();
+  updateJseListUI();
+}
+
+function handleJseSaveNew(){ handleJseSave(); }
+
+/* ── STEP 11 → 12: BACK BUTTON ── */
+function goBackToJobSheet(){
+  currentStep=12; buildDots();
+  currentJobsheetTab='related';
+  document.getElementById('js-det-tab').classList.remove('active');
+  document.getElementById('js-rel-tab').classList.add('active');
+  document.getElementById('js-view-mode').style.display='none';
+  document.getElementById('js-edit-mode').style.display='none';
+  document.getElementById('js-related-view').style.display='block';
+  renderRelatedEntries();
+  const tut=document.getElementById('jobsheet-tutorial');
+  tut.innerHTML='<strong>Step 12: Submit for Approval</strong>All staff timesheets have been reviewed and updated. Click the <strong>Submit For Approval</strong> button at the top right to finalize and submit this Job Sheet for approval.';
+  tut.style.display='block';
+  document.getElementById('js-submit-btn').classList.add('highlight');
+  document.getElementById('related-viewall').classList.remove('highlight');
+  showScreen('screen-jobsheet');
+}
+
+/* ── STEP 12: SUBMIT FOR APPROVAL ── */
+function handleSubmitForApproval(){
+  if(currentStep<12){
+    showToast('error','Not yet','Please complete all staff timesheet review steps first.');
+    return;
+  }
+  document.getElementById('js-submit-btn').classList.remove('highlight');
+  showToast('success','Submitted!','Job Sheet submitted for approval');
+  setTimeout(()=>{ showScreen('screen-training-done'); },600);
+}
+
+/* ── RESET ── */
+function resetTraining(){
+  currentStep=1; savedData={}; editPhase=0;
+  jsEditMode=false; jsDetailsSaved=false;
+  jsSavedData={flightNumber:'',supervisorNotes:''};
+  currentJobsheetTab='details';
+  jseRowData=JSON.parse(JSON.stringify(jseRowsBase));
+  currentEditRowIdx=null;
+  buildDots();
+  clearForm();
+  ['col-start','col-end','col-drive','col-mileage','col-expenses'].forEach(id=>{ document.getElementById(id).textContent='—'; });
+  document.getElementById('edit-btn').classList.remove('highlight');
+  document.getElementById('submit-btn').classList.remove('highlight');
+  document.getElementById('js-view-mode').style.display='block';
+  document.getElementById('js-edit-mode').style.display='none';
+  document.getElementById('js-related-view').style.display='none';
+  document.getElementById('js-det-tab').classList.add('active');
+  document.getElementById('js-rel-tab').classList.remove('active');
+  document.getElementById('js-rel-tab').classList.remove('highlight');
+  document.getElementById('js-submit-btn').classList.remove('highlight');
+  document.getElementById('jse-backdrop').style.display='none';
+  document.getElementById('jse-step9-tutorial').style.display='block';
+  document.getElementById('jse-step11-tutorial').style.display='none';
+  document.getElementById('jse-browser-back').style.display='none';
+  updateJobSheetView();
+  showScreen('screen-dashboard');
+}
+
+/* ── PROFILE DROPDOWN ── */
+function toggleDropdown(event){
+  event.stopPropagation();
+  document.getElementById('profile-dropdown').classList.toggle('show');
+}
+function goToTimesheetsFromMenu(event){
+  event.stopPropagation();
+  document.getElementById('profile-dropdown').classList.remove('show');
+  goToTimesheets();
+}
+document.addEventListener('click',function(){
+  document.getElementById('profile-dropdown').classList.remove('show');
+  document.querySelectorAll('.row-dropdown-menu').forEach(m=>m.classList.remove('open'));
+});
+
+/* ── TOAST ── */
+let toastTimer;
+function showToast(type,title,sub){
+  const t=document.getElementById('toast');
+  document.getElementById('toast-title').textContent=title;
+  document.getElementById('toast-sub').textContent=sub;
+  document.getElementById('toast-icon').textContent=type==='success'?'✅':'⛔';
+  t.className='toast '+type+' show';
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>{ t.classList.remove('show'); },3500);
+}
+function hideToast(){ document.getElementById('toast').classList.remove('show'); }
+</script>
+</body>
+</html>
